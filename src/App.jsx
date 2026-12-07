@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Routes, Route, useLocation, matchPath, Navigate, Link } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -30,6 +31,7 @@ import Performanta from './pages/performanta';
 import PreviewPDF from './components/PreviewPDF';
 import ExtensiePage from './pages/Extenise';
 import DiplomaPage from './pages/DiplomaPage';
+import WelcomeScreen from './pages/WelcomeScreen';
 
 import ProtectedRoute from './routes/ProtectedRoute';
 
@@ -37,9 +39,30 @@ import './theme.css';
 
 const SECRET = '/panouadmininfomotion'; 
 const SECRETU = '/panouadminuserinfomotion';
+const INTRO_KEY = 'info-motion-intro-seen';
+
+// sessionStorage poate arunca erori când stocarea e blocată în browser
+function hasSeenIntro() {
+  try {
+    return sessionStorage.getItem(INTRO_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
 
 function App() {
   const location = useLocation();
+  const [introSeen, setIntroSeen] = useState(hasSeenIntro);
+
+  const dismissIntro = () => {
+    try {
+      sessionStorage.setItem(INTRO_KEY, '1');
+    } catch {
+      // fără stocare, intro-ul reapare doar la reîncărcare
+    }
+    window.scrollTo(0, 0);
+    setIntroSeen(true);
+  };
 
   const validPaths = [
     '/',
@@ -72,6 +95,17 @@ function App() {
   const isCompilerPage = location.pathname.startsWith('/compiler');
   const isDiplomaPage = location.pathname.startsWith('/diploma');
    const pdfeu = location.pathname.startsWith('/preview-pdf');
+
+  // Diplomele se deschid direct: linkul lor e folosit pentru verificare
+  if (!introSeen && !isDiplomaPage) {
+    return (
+      <>
+        <WelcomeScreen onContinue={dismissIntro} />
+        <SpeedInsights />
+        <Analytics />
+      </>
+    );
+  }
 
   return (
     <ThemeProvider>
